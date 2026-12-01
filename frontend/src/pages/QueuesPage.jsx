@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { queuesApi } from '../api/endpoints.js'
+import { ListChecks, Pause, Pencil, Play, Plus, RefreshCw, Search } from 'lucide-react'
+import { dashboardApi, queuesApi } from '../api/endpoints.js'
 import { useToast } from '../components/Toasts.jsx'
 import { EmptyState, ErrorState, Pagination, Spinner, StatusBadge } from '../components/ui.jsx'
+import { usePolling } from '../hooks/usePolling.js'
 import { useLiveRefresh } from '../realtime/useLiveRefresh.js'
 import { formatDateTime } from '../utils/format.js'
 import { QueueFormModal } from './QueueFormModal.jsx'
@@ -15,6 +17,26 @@ const STATUS_FILTERS = [
   { value: 'PAUSED', label: 'Paused' },
   { value: 'ARCHIVED', label: 'Archived' },
 ]
+
+/** Waiting / active / failed counts for one queue; "—" until the stats arrive. */
+function JobCounts({ counts }) {
+  if (!counts) return <span className="muted-cell">—</span>
+  const items = [
+    { key: 'waiting', label: 'waiting', value: counts.waiting + counts.delayed },
+    { key: 'active', label: 'active', value: counts.active },
+    { key: 'failed', label: 'failed', value: counts.failed },
+  ]
+  return (
+    <span className="job-counts" title={`${counts.completed.toLocaleString()} completed`}>
+      {items.map((item) => (
+        <span key={item.key} className={`job-count job-count-${item.key}${item.value ? '' : ' is-zero'}`}>
+          <span className="job-count-dot" aria-hidden="true" />
+          <span className="job-count-value">{item.value.toLocaleString()}</span> {item.label}
+        </span>
+      ))}
+    </span>
+  )
+}
 
 /**
  * Search, status filter and page live in the URL, so a refresh or a shared
@@ -100,6 +122,26 @@ export function QueuesPage() {
   }
   useLiveRefresh((e) => e.type === 'queue', refreshQuietly)
 
+  // Job counts for the queues on this page: one extra request, refreshed on job
+  // events and every 15s. Optional: if it fails, the counts show "—".
+  const idsKey = result.data.map((q) => q.id).join(',')
+  const [stats, setStats] = useState({})
+  const [statsTick, setStatsTick] = useState(0)
+  useEffect(() => {
+    if (!idsKey) return undefined
+    const controller = new AbortController()
+    dashboardApi
+      .queueStats(idsKey.split(','), { signal: controller.signal })
+      .then((res) => setStats(res.data ?? {}))
+      .catch(() => {
+        /* counts are an enhancement; keep what we have */
+      })
+    return () => controller.abort()
+  }, [idsKey, statsTick])
+  const refreshStats = () => setStatsTick((t) => t + 1)
+  useLiveRefresh((e) => e.type === 'job', refreshStats, { delayMs: 1500 })
+  usePolling(refreshStats, 15_000)
+
   /** Replaces a row with the queue the API returned (persisted state). */
   const applySaved = (saved) =>
     setResult((r) => ({ ...r, data: r.data.map((q) => (q.id === saved.id ? saved : q)) }))
@@ -140,20 +182,30 @@ export function QueuesPage() {
           <h1>Queues</h1>
           <p className="muted">Create queues, tune their limits, and pause or resume dispatch.</p>
         </div>
-        <button type="button" className="button button-primary" onClick={() => setModal({})}>
-          New queue
-        </button>
+        <div className="header-actions">
+          <button type="button" className="button" onClick={reload} disabled={loading}>
+            <RefreshCw size={14} aria-hidden="true" />
+            Refresh
+          </button>
+          <button type="button" className="button button-primary" onClick={() => setModal({})}>
+            <Plus size={15} aria-hidden="true" />
+            New queue
+          </button>
+        </div>
       </div>
 
       <div className="toolbar">
-        <input
-          type="search"
-          className="search"
-          placeholder="Search by name"
-          aria-label="Search queues by name"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
+        <div className="search-field">
+          <Search size={15} aria-hidden="true" className="search-icon" />
+          <input
+            type="search"
+            className="search"
+            placeholder="Search by name"
+            aria-label="Search queues by name"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
         <div className="segmented" role="group" aria-label="Filter by status">
           {STATUS_FILTERS.map((f) => (
             <button
@@ -167,6 +219,11 @@ export function QueuesPage() {
             </button>
           ))}
         </div>
+        {meta && !error && (
+          <span className="toolbar-count">
+            {meta.total.toLocaleString()} {meta.total === 1 ? 'queue' : 'queues'}
+          </span>
+        )}
       </div>
 
       {error ? (
@@ -197,6 +254,7 @@ export function QueuesPage() {
             title="No queues yet"
             action={
               <button type="button" className="button button-primary" onClick={() => setModal({})}>
+                <Plus size={15} aria-hidden="true" />
                 Create your first queue
               </button>
             }
@@ -212,11 +270,16 @@ export function QueuesPage() {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Jobs</th>
                   <th scope="col" className="num">
                     Concurrency
                   </th>
-                  <th scope="col">Job defaults</th>
-                  <th scope="col">Created</th>
+                  <th scope="col" className="col-optional">
+                    Job defaults
+                  </th>
+                  <th scope="col" className="col-optional">
+                    Created
+                  </th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -225,7 +288,7 @@ export function QueuesPage() {
               <tbody>
                 {data.map((queue) => (
                   <tr key={queue.id}>
-                    <td>
+                    <td className="queue-name-cell">
                       <Link to={`/queues/${queue.id}/jobs`} className="cell-title">
                         {queue.name}
                       </Link>
@@ -234,39 +297,51 @@ export function QueuesPage() {
                     <td>
                       <StatusBadge status={queue.status} />
                     </td>
-                    <td className="num">{queue.concurrency}</td>
-                    <td className="cell-sub">
+                    <td>
+                      <JobCounts counts={stats[queue.id]} />
+                    </td>
+                    <td className="num mono">{queue.concurrency}</td>
+                    <td className="cell-sub col-optional">
                       {queue.defaultJobOptions?.maxAttempts ?? 3} attempts · priority{' '}
                       {queue.defaultJobOptions?.priority ?? 0}
                     </td>
-                    <td className="cell-sub">{formatDateTime(queue.createdAt)}</td>
+                    <td className="cell-sub nowrap col-optional">{formatDateTime(queue.createdAt)}</td>
                     <td className="actions">
-                      {queue.status !== 'ARCHIVED' && (
+                      <div className="row-actions">
+                        {queue.status !== 'ARCHIVED' && (
+                          <button
+                            type="button"
+                            className="button button-small"
+                            disabled={busyId === queue.id}
+                            aria-label={`${queue.status === 'ACTIVE' ? 'Pause' : 'Resume'} ${queue.name}`}
+                            onClick={() => togglePause(queue)}
+                          >
+                            {queue.status === 'ACTIVE' ? (
+                              <Pause size={13} aria-hidden="true" />
+                            ) : (
+                              <Play size={13} aria-hidden="true" />
+                            )}
+                            {queue.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                          </button>
+                        )}
+                        <Link
+                          className="button button-small"
+                          to={`/queues/${queue.id}/jobs`}
+                          aria-label={`Jobs in ${queue.name}`}
+                        >
+                          <ListChecks size={13} aria-hidden="true" />
+                          Jobs
+                        </Link>
                         <button
                           type="button"
-                          className="button button-small"
-                          disabled={busyId === queue.id}
-                          aria-label={`${queue.status === 'ACTIVE' ? 'Pause' : 'Resume'} ${queue.name}`}
-                          onClick={() => togglePause(queue)}
+                          className="icon-button icon-button-small"
+                          aria-label={`Edit ${queue.name}`}
+                          title="Edit queue"
+                          onClick={() => setModal({ queue })}
                         >
-                          {queue.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                          <Pencil size={14} aria-hidden="true" />
                         </button>
-                      )}
-                      <Link
-                        className="button button-small"
-                        to={`/queues/${queue.id}/jobs`}
-                        aria-label={`Jobs in ${queue.name}`}
-                      >
-                        Jobs
-                      </Link>
-                      <button
-                        type="button"
-                        className="button button-small"
-                        aria-label={`Edit ${queue.name}`}
-                        onClick={() => setModal({ queue })}
-                      >
-                        Edit
-                      </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

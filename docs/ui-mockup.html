@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueForge UI Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    /* Static design mockup — sample data only. Not wired to the API. */
+    :root {
+      --bg: #0b0d12;
+      --surface: #12151c;
+      --surface2: #181c25;
+      --border: #232836;
+      --text: #e7e9ef;
+      --muted: #949cb0;
+      --accent: #7c8cff;
+      --accent-text: #0b0d12;
+      --ok: #4ade80;
+      --ok-bg: rgba(74, 222, 128, .12);
+      --run: #60a5fa;
+      --run-bg: rgba(96, 165, 250, .13);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, .13);
+      --bad: #f87171;
+      --bad-bg: rgba(248, 113, 113, .13);
+      --sched: #c4a1ff;
+      --sched-bg: rgba(196, 161, 255, .13);
+      --neu: #a1a8b8;
+      --neu-bg: rgba(161, 168, 184, .13);
+      --code: #0e1117
+    }
+
+    [data-theme=light] {
+      --bg: #f7f8fa;
+      --surface: #fff;
+      --surface2: #f2f4f7;
+      --border: #e3e6ec;
+      --text: #111521;
+      --muted: #5a6275;
+      --accent: #4f5fe0;
+      --accent-text: #fff;
+      --ok: #15803d;
+      --ok-bg: #e8f7ee;
+      --run: #1d4ed8;
+      --run-bg: #e8effd;
+      --warn: #a16207;
+      --warn-bg: #fdf4dc;
+      --bad: #b91c1c;
+      --bad-bg: #fdecec;
+      --sched: #6d28d9;
+      --sched-bg: #f1eafe;
+      --neu: #4b5363;
+      --neu-bg: #eef0f3;
+      --code: #f6f7f9
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 Inter, system-ui, sans-serif
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none
+    }
+
+    a:hover {
+      text-decoration: underline
+    }
+
+    h1,
+    h2 {
+      margin: 0
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    .shell {
+      display: flex;
+      flex-wrap: wrap;
+      min-height: 100vh
+    }
+
+    aside {
+      flex: 1 1 232px;
+      max-width: 232px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px;
+      font-weight: 700;
+      font-size: 15px
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      font-family: inherit;
+      text-align: left
+    }
+
+    .nav:hover,
+    .nav.on {
+      color: var(--text);
+      background: var(--surface2);
+      text-decoration: none
+    }
+
+    .main {
+      flex: 999 1 560px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 0 28px;
+      min-height: 56px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface)
+    }
+
+    .spacer {
+      flex: 1
+    }
+
+    main {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 1240px;
+      width: 100%
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap
+    }
+
+    .badge i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor
+    }
+
+    .s-ok {
+      color: var(--ok);
+      background: var(--ok-bg)
+    }
+
+    .s-run {
+      color: var(--run);
+      background: var(--run-bg)
+    }
+
+    .s-warn {
+      color: var(--warn);
+      background: var(--warn-bg)
+    }
+
+    .s-bad {
+      color: var(--bad);
+      background: var(--bad-bg)
+    }
+
+    .s-sched {
+      color: var(--sched);
+      background: var(--sched-bg)
+    }
+
+    .s-neu {
+      color: var(--neu);
+      background: var(--neu-bg)
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 500 13px Inter, sans-serif;
+      border-radius: 6px;
+      padding: 0 12px;
+      min-height: 34px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer
+    }
+
+    .btn:hover {
+      background: var(--surface2)
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .btn-p {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text)
+    }
+
+    .btn-p:hover {
+      background: var(--accent);
+      filter: brightness(1.08)
+    }
+
+    .pagehead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px
+    }
+
+    .pagehead>div {
+      flex: 1 1 320px
+    }
+
+    .pagehead h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -.02em
+    }
+
+    .pagehead p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px
+    }
+
+    .stat {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    .stat .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted)
+    }
+
+    .stat .val {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums
+    }
+
+    .sec-h {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 14px 16px
+    }
+
+    .sec-h h2 {
+      font-size: 14px;
+      font-weight: 600
+    }
+
+    .sec-h span {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .bar {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      gap: 2px;
+      background: var(--surface2);
+      margin: 0 18px
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      padding: 14px 18px 18px;
+      font-size: 12px
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .sw {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px
+    }
+
+    .split {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: flex-start
+    }
+
+    .scroll {
+      overflow-x: auto
+    }
+
+    .row {
+      display: grid;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px
+    }
+
+    .row:hover {
+      background: var(--surface2)
+    }
+
+    .th {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      padding-top: 10px;
+      padding-bottom: 8px
+    }
+
+    .th:hover {
+      background: none
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums
+    }
+
+    .meter {
+      width: 90px;
+      height: 5px;
+      background: var(--surface2);
+      border-radius: 999px;
+      overflow: hidden
+    }
+
+    .meter div {
+      height: 100%;
+      background: var(--accent)
+    }
+
+    .ell {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    /* job detail */
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0;
+    }
+
+    .meta div {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px
+    }
+
+    .meta dt {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted)
+    }
+
+    .meta dd {
+      margin: 0;
+      font-size: 13px
+    }
+
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 6px 16px 16px
+    }
+
+    .timeline li {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 12px;
+      position: relative;
+      padding-bottom: 18px
+    }
+
+    .timeline li:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 20px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border)
+    }
+
+    .dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 1px
+    }
+
+    .tl-h {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500
+    }
+
+    .tl-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--code);
+      border-top: 1px solid var(--border);
+      font: 12.5px/1.6 'JetBrains Mono', monospace;
+      overflow-x: auto
+    }
+
+    .k {
+      color: var(--sched)
+    }
+
+    .s {
+      color: var(--ok)
+    }
+
+    .n {
+      color: var(--warn)
+    }
+
+    .err {
+      color: var(--bad)
+    }
+
+    .copy {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: inherit
+    }
+
+    .copy:hover {
+      color: var(--text)
+    }
+
+    .hidden {
+      display: none
+    }
+
+    /* throughput chart */
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden
+    }
+
+    .seg button {
+      font: 500 12px Inter, sans-serif;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      padding: 5px 12px;
+      cursor: pointer;
+      min-height: 30px
+    }
+
+    .seg button+button {
+      border-left: 1px solid var(--border)
+    }
+
+    .seg button.on {
+      background: var(--surface2);
+      color: var(--text)
+    }
+
+    .tp-sum {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      padding: 0 18px 4px
+    }
+
+    .tp-sum div {
+      display: flex;
+      flex-direction: column
+    }
+
+    .tp-sum b {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums
+    }
+
+    .tp-sum span {
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .chart {
+      position: relative;
+      padding: 8px 12px 12px 6px
+    }
+
+    .chart svg {
+      display: block;
+      width: 100%
+    }
+
+    .chart text {
+      fill: var(--muted);
+      font: 11px Inter, sans-serif
+    }
+
+    .tip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+      white-space: nowrap;
+      display: none;
+      z-index: 2
+    }
+
+    .tip .r {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px
+    }
+
+    .live-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      animation: p 2s infinite
+    }
+
+    @keyframes p {
+      0% {
+        box-shadow: 0 0 0 0 var(--ok-bg)
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px transparent
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 transparent
+      }
+    }
+
+    @media (max-width:640px) {
+      aside {
+        max-width: none;
+        flex-basis: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--border)
+      }
+
+      nav {
+        flex-direction: row;
+        flex-wrap: wrap
+      }
+
+      main,
+      header {
+        padding-left: 16px;
+        padding-right: 16px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect width="26" height="26" rx="6" fill="var(--accent)" />
+          <path d="M7 9h12M7 13h8M7 17h10" stroke="var(--accent-text)" stroke-width="2" stroke-linecap="round" />
+        </svg>QueueForge</div>
+      <nav aria-label="Main">
+        <button class="nav on" data-go="overview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="9" rx="1" />
+            <rect x="3" y="16" width="7" height="5" rx="1" />
+          </svg>Overview</button>
+        <button class="nav" data-go="overview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2 2 7l10 5 10-5-10-5z" />
+            <path d="m2 17 10 5 10-5" />
+            <path d="m2 12 10 5 10-5" />
+          </svg>Queues</button>
+        <button class="nav" data-go="job"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" />
+            <circle cx="4" cy="6" r="1" />
+            <circle cx="4" cy="12" r="1" />
+            <circle cx="4" cy="18" r="1" />
+          </svg>Job detail</button>
+        <button class="nav" data-go="overview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>Workers</button>
+        <button class="nav" data-go="overview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>System health</button>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header>
+        <span class="muted" style="font-size:13px">Workspace / <span id="crumb"
+            style="color:var(--text);font-weight:500">Overview</span></span>
+        <div class="spacer"></div>
+        <span class="badge s-ok" style="font-size:12px;padding:4px 10px"><i></i>Live</span>
+        <button class="btn" id="theme" type="button" aria-label="Toggle light/dark theme"
+          style="width:34px;padding:0;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg></button>
+        <button class="btn" type="button" style="padding:0 10px 0 4px"><span
+            style="width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:inline-grid;place-items:center;font-size:11px;font-weight:600">VV</span>Vivek</button>
+      </header>
+
+      <!-- ============ OVERVIEW ============ -->
+      <main id="overview">
+        <div class="pagehead">
+          <div>
+            <h1>Overview</h1>
+            <p>Current state of queues, jobs and workers · updated 2 seconds ago</p>
+          </div>
+          <button class="btn" type="button">↻ Refresh</button>
+          <button class="btn btn-p" type="button">+ Submit job</button>
+        </div>
+        <section class="stats" id="stats"></section>
+        <section class="card" aria-label="Throughput">
+          <div class="sec-h" style="align-items:center">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <h2>Throughput</h2>
+              <span class="live-note"><span class="pulse" aria-hidden="true"></span><span id="tp-note">Jobs finished per
+                  minute · live</span></span>
+            </div>
+            <div class="seg" role="group" aria-label="Time window">
+              <button type="button" data-win="15m">15m</button>
+              <button type="button" data-win="1h" class="on">1h</button>
+              <button type="button" data-win="24h">24h</button>
+            </div>
+          </div>
+          <div class="tp-sum" id="tp-sum"></div>
+          <div class="chart" id="chart">
+            <div class="tip" id="tip"></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="sec-h">
+            <h2>Jobs by status</h2><span>2,630 jobs total</span>
+          </div>
+          <div class="bar" id="bar"></div>
+          <div class="legend" id="legend"></div>
+        </section>
+        <div class="split">
+          <section class="card" style="flex:3 1 520px;min-width:0;overflow:hidden">
+            <div class="sec-h">
+              <h2>Queues</h2><a href="#">View all</a>
+            </div>
+            <div class="scroll">
+              <div style="min-width:520px" id="queues"></div>
+            </div>
+          </section>
+          <section class="card" style="flex:2 1 340px;min-width:0;overflow:hidden">
+            <div class="sec-h">
+              <h2>Workers</h2><span>3 running · 1 draining · 1 unhealthy</span>
+            </div>
+            <div id="workers"></div>
+          </section>
+        </div>
+        <section class="card" style="overflow:hidden">
+          <div class="sec-h">
+            <h2>Recent failures</h2><span>FAILED, DEAD and RETRYING jobs</span>
+          </div>
+          <div class="scroll">
+            <div style="min-width:760px" id="failures"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ JOB DETAIL ============ -->
+      <main id="job" class="hidden">
+        <div class="pagehead">
+          <div>
+            <p style="margin:0 0 6px"><a href="#" data-go="overview">Queues</a> <span class="muted">/</span> <a
+                href="#">emails</a> <span class="muted">/</span> <span class="mono">job_77ab10</span></p>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <h1 class="mono" style="font-size:22px">job_77ab10</h1>
+              <span class="badge s-ok" style="font-size:12px;padding:3px 10px"><i></i>COMPLETED</span>
+              <button class="copy" type="button">Copy ID</button>
+            </div>
+            <p>emails.send · completed after 3 attempts · total 41.2s</p>
+          </div>
+          <button class="btn" type="button" disabled
+            title="Only waiting, scheduled, retrying or active jobs can be cancelled">Cancel job</button>
+        </div>
+
+        <section class="card" style="overflow:hidden">
+          <div class="sec-h">
+            <h2>Details</h2>
+          </div>
+          <dl class="meta" style="margin:0">
+            <div>
+              <dt>Queue</dt>
+              <dd class="mono">emails</dd>
+            </div>
+            <div>
+              <dt>Handler</dt>
+              <dd class="mono">emails.send</dd>
+            </div>
+            <div>
+              <dt>Priority</dt>
+              <dd>5</dd>
+            </div>
+            <div>
+              <dt>Max attempts</dt>
+              <dd>5 · exponential backoff</dd>
+            </div>
+            <div>
+              <dt>Idempotency key</dt>
+              <dd class="mono ell">welcome-user-1842</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>Dec 1, 10:42:07</dd>
+            </div>
+            <div>
+              <dt>Finished</dt>
+              <dd>Dec 1, 10:42:48</dd>
+            </div>
+            <div>
+              <dt>Last worker</dt>
+              <dd class="mono">ip-10-0-1-12 · 4821</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="split">
+          <section class="card" style="flex:1 1 380px;min-width:0">
+            <div class="sec-h">
+              <h2>Attempts</h2><span>3 of 5 used</span>
+            </div>
+            <ol class="timeline">
+              <li><span class="dot s-neu">•</span>
+                <div>
+                  <div class="tl-h">Queued</div>
+                  <div class="tl-sub">10:42:07 · published via outbox</div>
+                </div>
+              </li>
+              <li><span class="dot s-bad">1</span>
+                <div>
+                  <div class="tl-h">Attempt 1 <span class="badge s-bad"><i></i>FAILED</span></div>
+                  <div class="tl-sub">10:42:08 · 1.9s · ip-10-0-2-07 · 1190</div>
+                  <div class="mono err" style="font-size:12px;margin-top:4px">SMTP 421: service not available, try later
+                  </div>
+                </div>
+              </li>
+              <li><span class="dot s-warn">↻</span>
+                <div>
+                  <div class="tl-h">Retry scheduled</div>
+                  <div class="tl-sub">backoff 8s</div>
+                </div>
+              </li>
+              <li><span class="dot s-bad">2</span>
+                <div>
+                  <div class="tl-h">Attempt 2 <span class="badge s-bad"><i></i>FAILED</span></div>
+                  <div class="tl-sub">10:42:18 · 2.1s · ip-10-0-1-12 · 4822</div>
+                  <div class="mono err" style="font-size:12px;margin-top:4px">SMTP 421: service not available, try later
+                  </div>
+                </div>
+              </li>
+              <li><span class="dot s-warn">↻</span>
+                <div>
+                  <div class="tl-h">Retry scheduled</div>
+                  <div class="tl-sub">backoff 16s</div>
+                </div>
+              </li>
+              <li><span class="dot s-ok">3</span>
+                <div>
+                  <div class="tl-h">Attempt 3 <span class="badge s-ok"><i></i>COMPLETED</span></div>
+                  <div class="tl-sub">10:42:46 · 1.4s · ip-10-0-1-12 · 4821</div>
+                </div>
+              </li>
+            </ol>
+          </section>
+          <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:24px">
+            <section class="card" style="overflow:hidden">
+              <div class="sec-h">
+                <h2>Payload</h2><button class="copy" type="button">Copy</button>
+              </div>
+              <pre>{
+  <span class="k">"to"</span>: <span class="s">"new.user@example.com"</span>,
+  <span class="k">"template"</span>: <span class="s">"welcome"</span>,
+  <span class="k">"userId"</span>: <span class="n">1842</span>
+}</pre>
+            </section>
+            <section class="card" style="overflow:hidden">
+              <div class="sec-h">
+                <h2>Result</h2><button class="copy" type="button">Copy</button>
+              </div>
+              <pre>{
+  <span class="k">"messageId"</span>: <span class="s">"&lt;a91f@mail.local&gt;"</span>,
+  <span class="k">"accepted"</span>: <span class="n">1</span>
+}</pre>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const tone = { COMPLETED: 's-ok', ACTIVE: 's-run', RUNNING: 's-ok', WAITING: 's-neu', SCHEDULED: 's-sched', RETRYING: 's-warn', FAILED: 's-bad', DEAD: 's-bad', CANCELLED: 's-neu', PAUSED: 's-warn', DRAINING: 's-warn', UNHEALTHY: 's-bad' };
+    const badge = s => `<span class="badge ${tone[s]}"><i></i>${s}</span>`;
+    const $ = id => document.getElementById(id);
+
+    $('stats').innerHTML = [
+      ['Active jobs', '12', 'Running on 4 workers', 's-run'],
+      ['Waiting', '148', '6 more scheduled', 's-neu'],
+      ['Retrying', '5', 'Next retry in 18s', 's-warn'],
+      ['Failed · Dead', '7', 'Need attention', 's-bad'],
+    ].map(([l, v, s, t]) => `<div class="card stat"><div class="top">${l}<span class="badge ${t}" style="padding:2px 6px"><i></i></span></div><div class="val">${v}</div><div class="muted" style="font-size:12px">${s}</div></div>`).join('');
+
+    const dist = [['Completed', 2431, 'var(--ok)'], ['Waiting', 148, 'var(--neu)'], ['Cancelled', 21, 'var(--border)'], ['Active', 12, 'var(--run)'], ['Scheduled', 6, 'var(--sched)'], ['Retrying', 5, 'var(--warn)'], ['Failed', 4, 'var(--bad)'], ['Dead', 3, '#b04545']];
+    $('bar').innerHTML = dist.map(([l, n, c]) => `<div title="${l}: ${n}" style="flex:${n} 0 4px;background:${c}"></div>`).join('');
+    $('legend').innerHTML = dist.map(([l, n, c]) => `<span><span class="sw" style="background:${c}"></span><span class="muted">${l}</span><span class="mono">${n.toLocaleString()}</span></span>`).join('');
+
+    const qcols = 'grid-template-columns:1.6fr 1fr .8fr .8fr .8fr .8fr';
+    $('queues').innerHTML = `<div class="row th" style="${qcols}"><span>Name</span><span>Status</span><span class="num">Waiting</span><span class="num">Active</span><span class="num">Failed</span><span class="num">Conc.</span></div>` +
+      [['emails', 'ACTIVE', 92, 6, 2, 10], ['image-resize', 'ACTIVE', 41, 4, 1, 4], ['webhooks', 'PAUSED', 15, 0, 0, 8], ['reports', 'ACTIVE', 0, 2, 4, 2]]
+        .map(([n, s, w, a, f, c]) => `<div class="row" style="${qcols}"><span class="mono" style="font-weight:500">${n}</span><span><span class="badge ${s === 'PAUSED' ? 's-warn' : 's-ok'}"><i></i>${s}</span></span><span class="num mono">${w}</span><span class="num mono">${a}</span><span class="num mono" style="color:${f ? 'var(--bad)' : 'var(--muted)'}">${f}</span><span class="num mono muted">${c}</span></div>`).join('');
+
+    $('workers').innerHTML = [['ip-10-0-1-12', 4821, 'RUNNING', 3, 4, '2s'], ['ip-10-0-1-12', 4822, 'RUNNING', 4, 4, '1s'], ['ip-10-0-2-07', 1190, 'RUNNING', 1, 4, '3s'], ['ip-10-0-2-07', 1204, 'DRAINING', 1, 4, '4s'], ['ip-10-0-3-15', 977, 'UNHEALTHY', 0, 2, '48s']]
+      .map(([h, p, s, u, t, b]) => `<div class="row" style="grid-template-columns:1fr auto"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="mono" style="font-weight:500;font-size:12.5px">${h} <span class="muted" style="font-weight:400">pid ${p}</span></span><div style="display:flex;align-items:center;gap:8px"><div class="meter"><div style="width:${u / t * 100}%"></div></div><span class="muted" style="font-size:11.5px">${u}/${t} slots · heartbeat ${b} ago</span></div></div>${badge(s)}</div>`).join('');
+
+    const fcols = 'grid-template-columns:1.1fr 1fr 1fr 2.4fr .7fr .8fr';
+    $('failures').innerHTML = `<div class="row th" style="${fcols}"><span>Job</span><span>Queue / handler</span><span>Status</span><span>Last error</span><span class="num">Attempts</span><span class="num">When</span></div>` +
+      [['job_8f2c41', 'reports', 'reports.monthly', 'DEAD', 'TimeoutError: handler exceeded 30000ms', '5/5', '2m ago'],
+      ['job_77ab10', 'emails', 'emails.send', 'RETRYING', 'SMTP 421: service not available, try later', '2/5', '4m ago'],
+      ['job_51e9d3', 'image-resize', 'image.resize', 'FAILED', 'Error: unsupported format "heic"', '3/3', '11m ago'],
+      ['job_3c0a92', 'reports', 'system.fail', 'FAILED', 'Error: intentional failure (system.fail)', '3/3', '26m ago']]
+        .map(([id, q, h, s, e, a, w]) => `<div class="row" style="${fcols}"><a href="#" data-go="job" class="mono" style="font-size:12.5px">${id}</a><span style="display:flex;flex-direction:column"><span class="mono" style="font-size:12.5px">${q}</span><span class="muted" style="font-size:11.5px">${h}</span></span><span>${badge(s)}</span><span class="mono muted ell" style="font-size:12px">${e}</span><span class="num mono">${a}</span><span class="num muted" style="font-size:12px">${w}</span></div>`).join('');
+
+    // page switching + theme toggle
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-go]'); if (!t) return;
+      e.preventDefault();
+      const page = t.dataset.go;
+      $('overview').classList.toggle('hidden', page !== 'overview');
+      $('job').classList.toggle('hidden', page !== 'job');
+      $('crumb').textContent = page === 'job' ? 'Job detail' : 'Overview';
+      if (page === 'overview') renderChart();
+      document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n === t || (n.dataset.go === page && !t.classList.contains('nav') && n.textContent.trim() === (page === 'job' ? 'Job detail' : 'Overview'))));
+    });
+    $('theme').onclick = () => {
+      const r = document.documentElement;
+      r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light';
+    };
+
+    // ---------- Throughput chart (sample data; real version: GET /api/v1/metrics/throughput) ----------
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // 1-minute buckets; an "incident" around minutes 40–44 shows a failure spike + backlog.
+    function minutePoint(i) {
+      const spike = i >= 40 && i <= 44;
+      const completed = Math.max(0, Math.round(38 + 10 * Math.sin(i / 9) + rnd() * 8 - 4 - (spike ? 16 : 0)));
+      const failed = Math.round(spike ? 8 + rnd() * 6 : rnd() * 2.4);
+      const submitted = Math.max(0, Math.round(completed + failed + (spike ? 14 : rnd() * 6 - 3)));
+      return { completed, failed, submitted };
+    }
+    const perMinute = Array.from({ length: 60 }, (_, i) => minutePoint(i));
+    // 30-minute buckets for the 24h view.
+    const perHalfHour = Array.from({ length: 48 }, (_, i) => {
+      const load = 0.45 + 0.55 * Math.max(0, Math.sin(((i - 12) / 48) * Math.PI * 2)); // daily cycle
+      const completed = Math.round(1100 * load + rnd() * 120);
+      const failed = Math.round(i === 31 ? 160 : rnd() * 30);
+      return { completed, failed, submitted: completed + failed + Math.round(rnd() * 60 - 30) };
+    });
+    let lastBucketAt = new Date(); lastBucketAt.setSeconds(0, 0);
+    let win = '1h';
+    const WIN = { '15m': { n: 15, step: 1, note: 'Jobs finished per minute · live' }, '1h': { n: 60, step: 1, note: 'Jobs finished per minute · live' }, '24h': { n: 48, step: 30, note: 'Jobs finished per 30 minutes' } };
+
+    const niceMax = (v) => { const p = 10 ** Math.floor(Math.log10(v || 1)); return Math.ceil(v / p / 2) * 2 * p || 10; };
+    const hhmm = (d) => d.toTimeString().slice(0, 5);
+    const fmt = (n) => n.toLocaleString();
+
+    function windowData() {
+      const { n, step } = WIN[win];
+      const data = win === '24h' ? perHalfHour : perMinute.slice(-n);
+      return data.map((d, i) => ({ ...d, at: new Date(lastBucketAt - (data.length - 1 - i) * step * 60000) }));
+    }
+
+    function renderChart() {
+      const box = $('chart');
+      const W = box.clientWidth - 18; if (W <= 0) return;
+      const H = 230, pad = { l: 40, r: 8, t: 10, b: 26 };
+      const data = windowData();
+      const max = niceMax(Math.max(...data.map((d) => Math.max(d.completed + d.failed, d.submitted))));
+      const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b, bw = iw / data.length;
+      const y = (v) => pad.t + ih - (v / max) * ih;
+      const gap = Math.max(1, bw * 0.28);
+      let s = `<svg width="${W}" height="${H}" role="img" aria-label="Completed and failed jobs over the last ${win}">`;
+      for (let g = 0; g <= 4; g++) {
+        const v = (max / 4) * g, yy = y(v);
+        s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" style="stroke:var(--border)" ${g ? 'stroke-dasharray="2 4"' : ''}/>`;
+        s += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end">${fmt(Math.round(v))}</text>`;
+      }
+      s += `<rect id="hl" x="0" y="${pad.t}" width="${bw}" height="${ih}" style="fill:var(--surface2);opacity:0"/>`;
+      data.forEach((d, i) => {
+        const x = pad.l + i * bw + gap / 2, w = bw - gap;
+        s += `<rect x="${x}" y="${y(d.completed)}" width="${w}" height="${y(0) - y(d.completed)}" rx="1.5" style="fill:var(--ok);opacity:.85"/>`;
+        if (d.failed) s += `<rect x="${x}" y="${y(d.completed + d.failed)}" width="${w}" height="${y(0) - y(d.failed)}" rx="1.5" style="fill:var(--bad)"/>`;
+      });
+      const pts = data.map((d, i) => `${pad.l + i * bw + bw / 2},${y(d.submitted)}`).join(' ');
+      s += `<polyline points="${pts}" fill="none" style="stroke:var(--accent)" stroke-width="1.75" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+      const every = Math.ceil(data.length / 6);
+      data.forEach((d, i) => { if ((data.length - 1 - i) % every === 0) s += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${hhmm(d.at)}</text>`; });
+      s += `<rect id="hit" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+      box.querySelector('svg')?.remove();
+      box.insertAdjacentHTML('beforeend', s);
+
+      // summary row
+      const tot = data.reduce((a, d) => ({ c: a.c + d.completed, f: a.f + d.failed, s: a.s + d.submitted }), { c: 0, f: 0, s: 0 });
+      const rate = ((tot.f / (tot.c + tot.f)) * 100).toFixed(1);
+      $('tp-sum').innerHTML =
+        `<div><b>${fmt(tot.c)}</b><span><span class="sw" style="background:var(--ok)"></span>Completed</span></div>` +
+        `<div><b>${fmt(tot.f)}</b><span><span class="sw" style="background:var(--bad)"></span>Failed</span></div>` +
+        `<div><b>${fmt(tot.s)}</b><span><svg width="14" height="8" aria-hidden="true"><line x1="0" y1="4" x2="14" y2="4" style="stroke:var(--accent)" stroke-width="2" stroke-dasharray="4 2"/></svg>Submitted</span></div>` +
+        `<div><b style="color:${rate > 5 ? 'var(--bad)' : 'var(--text)'}">${rate}%</b><span>Failure rate</span></div>`;
+
+      // hover tooltip
+      const hit = box.querySelector('#hit'), hl = box.querySelector('#hl'), tip = $('tip');
+      hit.onmousemove = (e) => {
+        const r = hit.getBoundingClientRect();
+        const i = Math.min(data.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / bw)));
+        const d = data[i];
+        hl.setAttribute('x', pad.l + i * bw); hl.style.opacity = 1;
+        tip.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${hhmm(d.at)}${win === '24h' ? ' – ' + hhmm(new Date(+d.at + 30 * 60000)) : ''}</div>` +
+          `<div class="r"><span class="muted">Completed</span><span class="mono">${fmt(d.completed)}</span></div>` +
+          `<div class="r"><span class="muted">Failed</span><span class="mono" style="color:var(--bad)">${fmt(d.failed)}</span></div>` +
+          `<div class="r"><span class="muted">Submitted</span><span class="mono">${fmt(d.submitted)}</span></div>`;
+        tip.style.display = 'block';
+        const bx = box.getBoundingClientRect();
+        let left = e.clientX - bx.left + 14;
+        if (left + tip.offsetWidth > bx.width) left = e.clientX - bx.left - tip.offsetWidth - 14;
+        tip.style.left = left + 'px'; tip.style.top = (e.clientY - bx.top - 20) + 'px';
+      };
+      hit.onmouseleave = () => { tip.style.display = 'none'; hl.style.opacity = 0; };
+    }
+
+    document.querySelectorAll('[data-win]').forEach((b) => b.onclick = () => {
+      win = b.dataset.win;
+      document.querySelectorAll('[data-win]').forEach((x) => x.classList.toggle('on', x === b));
+      $('tp-note').textContent = WIN[win].note + '';
+      renderChart();
+    });
+    window.addEventListener('resize', renderChart);
+    renderChart();
+
+    // Simulated live updates: the current minute's bar grows every 5s; a new bar starts each minute.
+    // (Real version: re-fetch on Socket.IO `events`, throttled to once per ~5s; poll every 30s when offline.)
+    let ticks = 0;
+    setInterval(() => {
+      ticks++;
+      if (ticks % 12 === 0) {
+        perMinute.shift();
+        perMinute.push({ completed: 0, failed: 0, submitted: 0 });
+        lastBucketAt = new Date(+lastBucketAt + 60000);
+      }
+      const cur = perMinute[perMinute.length - 1];
+      const c = Math.round(2 + rnd() * 4), f = rnd() < 0.15 ? 1 : 0;
+      cur.completed += c; cur.failed += f; cur.submitted += c + f + Math.round(rnd() * 2 - 1);
+      if (win !== '24h' && !$('overview').classList.contains('hidden')) renderChart();
+    }, 5000);
+  </script>
+</body>
+
+</html>

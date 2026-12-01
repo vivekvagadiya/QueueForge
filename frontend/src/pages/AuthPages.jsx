@@ -1,25 +1,85 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Activity, Database, Eye, EyeOff, Moon, RotateCcw, Sun, Zap } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { Logo } from '../components/Logo.jsx'
 import { Field } from '../components/ui.jsx'
+import { useTheme } from '../theme/ThemeProvider.jsx'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const FEATURES = [
+  { icon: Database, title: 'Durable by design', text: 'PostgreSQL is the source of truth for every job, attempt and worker.' },
+  { icon: Zap, title: 'Fast delivery', text: 'Redis Streams hand work to workers, acknowledged only after state commits.' },
+  { icon: RotateCcw, title: 'Retries and scheduling', text: 'Delays, priorities, exponential backoff and idempotency keys.' },
+  { icon: Activity, title: 'Live visibility', text: 'Watch queues, workers and failures update in real time.' },
+]
+
+function AuthThemeToggle() {
+  const { theme, toggleTheme } = useTheme()
+  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+  const Icon = theme === 'dark' ? Sun : Moon
+  return (
+    <button type="button" className="icon-button auth-theme-toggle" onClick={toggleTheme} aria-label={label} title={label}>
+      <Icon size={16} aria-hidden="true" />
+    </button>
+  )
+}
 
 function AuthCard({ title, subtitle, children, footer }) {
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="brand brand-large">
-          <span className="brand-mark" aria-hidden="true">
-            QF
-          </span>
-          <span>QueueForge</span>
+      <aside className="auth-aside" aria-label="About QueueForge">
+        <Logo size={32} className="brand-large" />
+        <div className="auth-pitch">
+          <h2>Background jobs you can trust.</h2>
+          <p>A distributed job queue with durable state, retries and a live operations dashboard.</p>
         </div>
-        <h1>{title}</h1>
-        <p className="muted">{subtitle}</p>
-        {children}
-        <p className="auth-footer">{footer}</p>
-      </div>
+        <ul className="auth-features">
+          {FEATURES.map(({ icon: Icon, title: featureTitle, text }) => (
+            <li key={featureTitle}>
+              <span className="auth-feature-icon" aria-hidden="true">
+                <Icon size={16} />
+              </span>
+              <span>
+                <strong>{featureTitle}</strong>
+                <span>{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <main className="auth-main">
+        <AuthThemeToggle />
+        <div className="auth-card">
+          <Logo size={32} className="brand-large auth-card-logo" />
+          <h1>{title}</h1>
+          <p className="muted">{subtitle}</p>
+          {children}
+          <p className="auth-footer">{footer}</p>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+/** Password input with a show/hide toggle. The label stays on the input itself. */
+function PasswordInput({ id, autoComplete, value, onChange }) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="password-field">
+      <input id={id} type={visible ? 'text' : 'password'} autoComplete={autoComplete} value={value} onChange={onChange} />
+      <button
+        type="button"
+        className="password-toggle"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        title={visible ? 'Hide password' : 'Show password'}
+      >
+        {visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+      </button>
     </div>
   )
 }
@@ -83,13 +143,7 @@ export function LoginPage() {
           <input id="email" type="email" autoComplete="email" value={values.email} onChange={set('email')} />
         </Field>
         <Field label="Password" htmlFor="password" error={errors.password}>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={values.password}
-            onChange={set('password')}
-          />
+          <PasswordInput id="password" autoComplete="current-password" value={values.password} onChange={set('password')} />
         </Field>
         <button type="submit" className="button button-primary button-block" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
@@ -135,13 +189,7 @@ export function RegisterPage() {
           <input id="email" type="email" autoComplete="email" value={values.email} onChange={set('email')} />
         </Field>
         <Field label="Password" htmlFor="password" error={errors.password} hint="At least 8 characters.">
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={values.password}
-            onChange={set('password')}
-          />
+          <PasswordInput id="password" autoComplete="new-password" value={values.password} onChange={set('password')} />
         </Field>
         <button type="submit" className="button button-primary button-block" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}

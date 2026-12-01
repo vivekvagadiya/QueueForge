@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { getDatabase } from '../config/database.js';
+import { Queue, Worker } from '../models/index.js';
 import { jobRepository } from '../repositories/job.repository.js';
 import { outboxRepository } from '../repositories/outbox.repository.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
@@ -118,6 +119,33 @@ export const jobService = {
   },
 
   /**
+   * Jobs across all of the caller's queues (optionally one queue), newest
+   * first. Each job also carries `queueName` for display.
+   */
+  async listAll({ userId, queueId, page, limit, status, search }) {
+    const queues = await Queue.findAll({ where: { userId }, attributes: ['id', 'name'], raw: true });
+    const names = new Map(queues.map((q) => [q.id, q.name]));
+    if (queueId && !names.has(queueId)) {
+      throw notFound('Queue');
+    }
+    const queueIds = queueId ? [queueId] : [...names.keys()];
+    if (queueIds.length === 0) {
+      return { data: [], meta: paginationMeta({ page, limit, total: 0 }) };
+    }
+    const { rows, count } = await jobRepository.listForQueues({
+      queueIds,
+      statuses: status,
+      search,
+      limit,
+      offset: (page - 1) * limit,
+    });
+    return {
+      data: rows.map((job) => ({ ...serializeJob(job), queueName: names.get(job.queueId) })),
+      meta: paginationMeta({ page, limit, total: count }),
+    };
+  },
+
+  /**
    * Cancels a job. Returns `{ job, pending }`: `pending` is true when the job is
    * ACTIVE and its handler has been asked to stop; the job then stays ACTIVE
    * (with cancelRequestedAt set) until the worker confirms the handler returned.
@@ -145,6 +173,19 @@ export const jobService = {
       throw notFound('Job');
     }
     const attempts = await jobRepository.listAttempts(job.id);
-    return serializeJob(job, { attempts });
+    const serialized = serializeJob(job, { attempts });
+    // Worker identity per attempt (workers are shared infrastructure, visible to
+    // every user). A worker row may be gone; then `worker` is null.
+    const workerIds = [...new Set(attempts.map((a) => a.workerId).filter(Boolean))];
+    const workers = workerIds.length
+      ? await Worker.findAll({
+          where: { id: workerIds },
+          attributes: ['id', 'name', 'hostname', 'processId'],
+          raw: true,
+        })
+      : [];
+    const byId = new Map(workers.map((w) => [w.id, { name: w.name, hostname: w.hostname, processId: w.processId }]));
+    serialized.attempts = serialized.attempts.map((a) => ({ ...a, worker: byId.get(a.workerId) ?? null }));
+    return serialized;
   },
 };

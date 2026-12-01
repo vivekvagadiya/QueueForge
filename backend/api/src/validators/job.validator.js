@@ -41,3 +41,8 @@ export const listJobsSchema = {
 };
 
 export const getJobSchema = { params: z.object({ jobId: uuid }) };
+
+/** GET /jobs: every job of the caller's queues, optionally one queue. */
+export const listAllJobsSchema = {
+  query: listJobsSchema.query.extend({ queueId: uuid.optional() }),
+};

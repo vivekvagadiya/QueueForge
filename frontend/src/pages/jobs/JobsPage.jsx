@@ -1,29 +1,53 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { jobsApi, queuesApi } from '../../api/endpoints.js'
+import { Pause, Pencil, Play, Plus, RefreshCw } from 'lucide-react'
+import { dashboardApi, jobsApi, queuesApi, workersApi } from '../../api/endpoints.js'
+import { ConfirmDialog } from '../../components/ConfirmDialog.jsx'
 import { useToast } from '../../components/Toasts.jsx'
 import { EmptyState, ErrorState, Pagination, Spinner, StatusBadge } from '../../components/ui.jsx'
 import { useApiQuery } from '../../hooks/useApiQuery.js'
+import { usePolling } from '../../hooks/usePolling.js'
 import { useDebouncedUrlValue, useUrlParams } from '../../hooks/useUrlParams.js'
 import { useLiveRefresh } from '../../realtime/useLiveRefresh.js'
-import { formatDateTime, shortId } from '../../utils/format.js'
-import { cancelMessage, canCancel, isCancelling, JOB_STATUSES } from './jobConstants.js'
+import { formatDateTime } from '../../utils/format.js'
+import { QueueFormModal } from '../QueueFormModal.jsx'
+import { JobFilters, JobsTable } from './JobsTable.jsx'
 import { SubmitJobModal } from './SubmitJobModal.jsx'
 
 const PAGE_SIZE = 20
+const fmt = (n) => (n ?? 0).toLocaleString()
 
-/** When the job will run or ran: scheduled time for future work, else started/created. */
-const timingLabel = (job) => {
-  if (job.status === 'SCHEDULED') return `Runs ${formatDateTime(job.scheduledAt)}`
-  if (job.status === 'RETRYING') return `Retry ${formatDateTime(job.scheduledAt)}`
-  if (job.completedAt) return `Finished ${formatDateTime(job.completedAt)}`
-  if (job.startedAt) return `Started ${formatDateTime(job.startedAt)}`
-  return `Created ${formatDateTime(job.createdAt)}`
+/** Job counts for this queue; clicking one filters the list below. */
+function QueueStats({ counts, status, onFilter }) {
+  const tiles = [
+    { key: 'waiting', label: 'Waiting', value: counts?.waiting, filter: 'WAITING' },
+    { key: 'active', label: 'Active', value: counts?.active, filter: 'ACTIVE', tone: 'info' },
+    { key: 'delayed', label: 'Scheduled / retrying', value: counts?.delayed, filter: 'SCHEDULED,RETRYING', tone: 'sched' },
+    { key: 'completed', label: 'Completed', value: counts?.completed, filter: 'COMPLETED', tone: 'success' },
+    { key: 'failed', label: 'Failed / dead', value: counts?.failed, filter: 'FAILED,DEAD', tone: 'danger' },
+  ]
+  return (
+    <div className="stat-tiles" role="group" aria-label="Jobs by status">
+      {tiles.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          className={`stat-tile stat-${t.tone ?? 'neutral'}${status === t.filter ? ' active' : ''}`}
+          aria-pressed={status === t.filter}
+          onClick={() => onFilter(status === t.filter ? '' : t.filter)}
+          title={status === t.filter ? 'Show all jobs' : `Show ${t.label.toLowerCase()} jobs`}
+        >
+          <span className="stat-label">{t.label}</span>
+          <span className="stat-value">{counts ? fmt(t.value) : '—'}</span>
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /**
- * Jobs of one queue. Search, status filter and page are in the URL; the list
- * is always reloaded from the API, and actions apply the job the API returns.
+ * One queue: its configuration and job counts, actions, and its jobs. Search,
+ * status filter and page are in the URL; data is always reloaded from the API.
  */
 export function JobsPage() {
   const { queueId } = useParams()
@@ -32,10 +56,12 @@ export function JobsPage() {
   const search = params.get('search') ?? ''
   const status = params.get('status') ?? ''
   const [searchInput, setSearchInput] = useDebouncedUrlValue(search, (value) => update({ search: value, page: 1 }))
-  const [submitting, setSubmitting] = useState(false)
-  const [busyId, setBusyId] = useState(null)
+  const [dialog, setDialog] = useState(null) // 'submit' | 'edit' | 'pause' | null
+  const [queueBusy, setQueueBusy] = useState(false)
 
   const queue = useApiQuery(`queue:${queueId}`, (signal) => queuesApi.get(queueId, { signal }))
+  const stats = useApiQuery(`queue-stats:${queueId}`, (signal) => dashboardApi.queueStats([queueId], { signal }))
+  const workers = useApiQuery('queue-workers', (signal) => workersApi.list({ page: 1, limit: 100 }, { signal }))
   const jobs = useApiQuery(
     JSON.stringify(['jobs', queueId, page, status, search]),
     (signal) => jobsApi.list(queueId, { page, limit: PAGE_SIZE, status, search }, { signal }),
@@ -53,31 +79,32 @@ export function JobsPage() {
 
   // Live updates: job changes in this queue, and changes to the queue itself.
   useLiveRefresh((e) => e.type === 'job' && e.queueId === queueId, jobs.refresh)
+  useLiveRefresh((e) => e.type === 'job' && e.queueId === queueId, stats.refresh, { delayMs: 1000 })
   useLiveRefresh((e) => e.type === 'queue' && e.id === queueId, queue.refresh)
+  useLiveRefresh((e) => e.type === 'worker', workers.refresh, { delayMs: 1000 })
+  usePolling(stats.refresh, 15_000)
 
-  const cancel = async (job) => {
-    const running = job.status === 'ACTIVE'
-    const prompt = running
-      ? `Ask the running job "${job.name}" to stop? It is cancelled once its handler returns.`
-      : `Cancel job "${job.name}"? It will not run.`
-    if (!window.confirm(prompt)) return
-    setBusyId(job.id)
+  const setPaused = async (pause) => {
+    const q = queue.data
+    setQueueBusy(true)
     try {
-      const res = await jobsApi.cancel(job.id)
-      jobs.setData((rows) => rows.map((j) => (j.id === res.data.id ? res.data : j)))
-      toast.success(cancelMessage(res.data))
+      const res = pause ? await queuesApi.pause(q.id) : await queuesApi.resume(q.id)
+      queue.setData(() => res.data)
+      toast.success(pause ? `Paused ${q.name}` : `Resumed ${q.name}`)
     } catch (err) {
       toast.error(err.message)
-      if (err.status === 409) jobs.reload()
+      queue.reload()
     } finally {
-      setBusyId(null)
+      setQueueBusy(false)
+      setDialog(null)
     }
   }
 
   const onSubmitted = (job) => {
-    setSubmitting(false)
+    setDialog(null)
     toast.success(`Submitted ${job.name} (${job.status.toLowerCase()})`)
     jobs.reload()
+    stats.refresh()
   }
 
   if (queue.error) {
@@ -93,6 +120,10 @@ export function JobsPage() {
   const q = queue.data
   const rows = jobs.data ?? []
   const filtered = Boolean(search || status)
+  const consumers = (workers.data ?? []).filter(
+    (w) => w.status !== 'STOPPED' && (w.consumesAllQueues || w.queueIds.includes(queueId))
+  )
+  const runningConsumers = consumers.filter((w) => w.status === 'RUNNING').length
 
   return (
     <section>
@@ -104,49 +135,96 @@ export function JobsPage() {
           <h1 className="title-with-badge">
             {q?.name ?? 'Queue'} {q && <StatusBadge status={q.status} />}
           </h1>
-          <p className="muted">
-            {q ? `Concurrency ${q.concurrency}${q.description ? ` · ${q.description}` : ''}` : 'Loading queue…'}
-          </p>
+          <p className="muted">{q ? q.description || 'No description' : 'Loading queue…'}</p>
         </div>
         <div className="header-actions">
-          <button type="button" className="button" onClick={jobs.reload} disabled={jobs.loading}>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              jobs.reload()
+              stats.reload()
+            }}
+            disabled={jobs.loading}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
             Refresh
           </button>
+          {q && q.status !== 'ARCHIVED' && (
+            <button
+              type="button"
+              className="button"
+              disabled={queueBusy}
+              onClick={() => (q.status === 'ACTIVE' ? setDialog('pause') : setPaused(false))}
+            >
+              {q.status === 'ACTIVE' ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              {q.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+            </button>
+          )}
+          {q && (
+            <button type="button" className="button" onClick={() => setDialog('edit')}>
+              <Pencil size={14} aria-hidden="true" />
+              Edit
+            </button>
+          )}
           <button
             type="button"
             className="button button-primary"
             disabled={!q || q.status === 'ARCHIVED'}
             title={q?.status === 'ARCHIVED' ? 'Archived queues do not accept jobs' : undefined}
-            onClick={() => setSubmitting(true)}
+            onClick={() => setDialog('submit')}
           >
+            <Plus size={15} aria-hidden="true" />
             Submit job
           </button>
         </div>
       </div>
 
-      <div className="toolbar">
-        <input
-          type="search"
-          className="search"
-          placeholder="Search by name or job ID"
-          aria-label="Search jobs by name or ID"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <select
-          className="select-inline"
-          aria-label="Filter by status"
-          value={status}
-          onChange={(e) => update({ status: e.target.value, page: 1 })}
-        >
-          <option value="">All statuses</option>
-          {JOB_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s.charAt(0) + s.slice(1).toLowerCase()}
-            </option>
-          ))}
-        </select>
-      </div>
+      {q && (
+        <dl className="config-strip">
+          <div>
+            <dt>Concurrency</dt>
+            <dd>{q.concurrency}</dd>
+          </div>
+          <div>
+            <dt>Default attempts</dt>
+            <dd>{q.defaultJobOptions?.maxAttempts ?? 3}</dd>
+          </div>
+          <div>
+            <dt>Default priority</dt>
+            <dd>{q.defaultJobOptions?.priority ?? 0}</dd>
+          </div>
+          <div>
+            <dt>Workers</dt>
+            <dd>
+              {workers.data ? (
+                <Link to="/workers" className="cell-link">
+                  {runningConsumers} running
+                  {consumers.length > runningConsumers ? ` · ${consumers.length - runningConsumers} other` : ''}
+                </Link>
+              ) : (
+                '—'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{formatDateTime(q.createdAt)}</dd>
+          </div>
+        </dl>
+      )}
+
+      <QueueStats counts={stats.data?.[queueId]} status={status} onFilter={(value) => update({ status: value, page: 1 })} />
+
+      <h2 className="section-title">Jobs</h2>
+      <JobFilters
+        searchInput={searchInput}
+        onSearch={setSearchInput}
+        status={status}
+        onStatus={(value) => update({ status: value, page: 1 })}
+        onClear={() => update({ search: '', status: '', page: 1 })}
+        total={jobs.error ? null : jobs.meta?.total}
+      />
 
       {jobs.error ? (
         <ErrorState error={jobs.error} onRetry={jobs.reload} />
@@ -169,7 +247,7 @@ export function JobsPage() {
             title="No jobs yet"
             action={
               q?.status !== 'ARCHIVED' && (
-                <button type="button" className="button button-primary" onClick={() => setSubmitting(true)}>
+                <button type="button" className="button button-primary" onClick={() => setDialog('submit')}>
                   Submit the first job
                 </button>
               )
@@ -180,68 +258,40 @@ export function JobsPage() {
         )
       ) : (
         <>
-          <div className={`table-wrap${jobs.loading ? ' is-refreshing' : ''}`}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Job</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className="num">
-                    Attempts
-                  </th>
-                  <th scope="col" className="num">
-                    Priority
-                  </th>
-                  <th scope="col">Timing</th>
-                  <th scope="col">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((job) => (
-                  <tr key={job.id}>
-                    <td>
-                      <Link to={`/jobs/${job.id}`} className="cell-title">
-                        {job.name}
-                      </Link>
-                      <div className="cell-sub mono">{shortId(job.id)}</div>
-                    </td>
-                    <td>
-                      <StatusBadge status={job.status} />
-                      {isCancelling(job) && <div className="cell-sub">Cancelling…</div>}
-                    </td>
-                    <td className="num">
-                      {job.attemptsMade} / {job.maxAttempts}
-                    </td>
-                    <td className="num">{job.priority}</td>
-                    <td className="cell-sub">{timingLabel(job)}</td>
-                    <td className="actions">
-                      {canCancel(job) && (
-                        <button
-                          type="button"
-                          className="button button-small"
-                          disabled={busyId === job.id}
-                          aria-label={`Cancel ${job.name} ${shortId(job.id)}`}
-                          onClick={() => cancel(job)}
-                        >
-                          Cancel
-                        </button>
-                      )}
-                      <Link className="button button-small" to={`/jobs/${job.id}`}>
-                        View
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <JobsTable
+            rows={rows}
+            refreshing={jobs.loading}
+            onJobChanged={(job) => jobs.setData((list) => list.map((j) => (j.id === job.id ? job : j)))}
+            onConflict={jobs.reload}
+          />
           <Pagination meta={jobs.meta} onPageChange={(p) => update({ page: p })} />
         </>
       )}
 
-      {submitting && q && <SubmitJobModal queue={q} onClose={() => setSubmitting(false)} onSubmitted={onSubmitted} />}
+      {dialog === 'submit' && q && <SubmitJobModal queue={q} onClose={() => setDialog(null)} onSubmitted={onSubmitted} />}
+      {dialog === 'edit' && q && (
+        <QueueFormModal
+          queue={q}
+          onClose={() => setDialog(null)}
+          onSaved={(saved) => {
+            setDialog(null)
+            queue.setData(() => saved)
+            toast.success(`Saved ${saved.name}`)
+          }}
+        />
+      )}
+      {dialog === 'pause' && q && (
+        <ConfirmDialog
+          title={`Pause ${q.name}?`}
+          confirmLabel="Pause queue"
+          busy={queueBusy}
+          onConfirm={() => setPaused(true)}
+          onClose={() => setDialog(null)}
+        >
+          Workers stop picking up new jobs from this queue. Jobs already running finish normally, and waiting jobs stay
+          queued until you resume it.
+        </ConfirmDialog>
+      )}
     </section>
   )
 }

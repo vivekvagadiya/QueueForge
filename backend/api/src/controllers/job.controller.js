@@ -19,6 +19,11 @@ export const submitJob = async (req, res) => {
     .json({ success: true, data: job });
 };
 
+export const listAllJobs = async (req, res) => {
+  const result = await jobService.listAll({ userId: req.user.id, ...req.validated.query });
+  res.status(200).json({ success: true, ...result });
+};
+
 export const listJobs = async (req, res) => {
   const result = await jobService.list({
     userId: req.user.id,

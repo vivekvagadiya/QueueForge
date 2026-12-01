@@ -74,6 +74,22 @@ export const jobRepository = {
       offset,
     }),
 
+  /** Jobs across several queues (the caller's), newest first. `queueIds` must already be owned. */
+  listForQueues: ({ queueIds, statuses, search, limit, offset }) =>
+    Job.findAndCountAll({
+      where: {
+        queueId: { [Op.in]: queueIds },
+        ...(statuses ? { status: { [Op.in]: statuses } } : {}),
+        ...(search ? searchCondition(search) : {}),
+      },
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'DESC'],
+      ],
+      limit,
+      offset,
+    }),
+
   /**
    * Cancels a job in one guarded statement. SCHEDULED, WAITING and RETRYING
    * jobs become CANCELLED at once (nothing is running them, and the claim only

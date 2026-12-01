@@ -63,42 +63,66 @@ export function QueueFormModal({ queue, onClose, onSaved }) {
           {formError}
         </div>
       )}
-      <form id="queue-form" onSubmit={submit} noValidate>
-        <Field label="Name" htmlFor="name" error={errors.name}>
-          <input id="name" value={values.name} onChange={set('name')} aria-describedby={describedBy('name')} />
-        </Field>
-        <Field label="Description" htmlFor="description" error={errors.description}>
-          <textarea id="description" rows={2} value={values.description} onChange={set('description')} />
-        </Field>
-        <Field
-          label="Concurrency"
-          htmlFor="concurrency"
-          error={errors.concurrency}
-          hint="Most jobs of this queue that may run at once, across all workers."
-        >
-          <input id="concurrency" inputMode="numeric" value={values.concurrency} onChange={set('concurrency')} />
-        </Field>
-        <div className="field-row">
-          <Field label="Default max attempts" htmlFor="maxAttempts" error={errors.maxAttempts} hint="Blank = 3">
-            <input id="maxAttempts" inputMode="numeric" value={values.maxAttempts} onChange={set('maxAttempts')} />
+      <form id="queue-form" onSubmit={submit} noValidate className="form-sections">
+        <fieldset className="form-section">
+          <legend>Basics</legend>
+          <Field label="Name" htmlFor="name" error={errors.name} hint='Up to 100 letters, digits, "_", ".", ":" or "-".'>
+            <input
+              id="name"
+              value={values.name}
+              onChange={set('name')}
+              aria-describedby={describedBy('name')}
+              autoComplete="off"
+              placeholder="e.g. emails"
+            />
           </Field>
-          <Field label="Default priority" htmlFor="priority" error={errors.priority} hint="Blank = 0">
-            <input id="priority" inputMode="numeric" value={values.priority} onChange={set('priority')} />
+          <Field label="Description" htmlFor="description" error={errors.description} hint="Optional.">
+            <textarea
+              id="description"
+              rows={2}
+              value={values.description}
+              onChange={set('description')}
+              placeholder="What this queue is for"
+            />
           </Field>
-        </div>
-        {editing && (
+        </fieldset>
+
+        <fieldset className="form-section">
+          <legend>Processing</legend>
           <Field
-            label="Status"
-            htmlFor="status"
-            error={errors.status}
-            hint="Paused queues accept jobs but run none. Archived queues reject new jobs."
+            label="Concurrency"
+            htmlFor="concurrency"
+            error={errors.concurrency}
+            hint="Most jobs of this queue that may run at once, across all workers."
           >
-            <select id="status" value={values.status} onChange={set('status')}>
-              <option value="ACTIVE">Active</option>
-              <option value="PAUSED">Paused</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
+            <input id="concurrency" inputMode="numeric" value={values.concurrency} onChange={set('concurrency')} />
           </Field>
+          <div className="field-row">
+            <Field label="Default max attempts" htmlFor="maxAttempts" error={errors.maxAttempts} hint="Blank = 3">
+              <input id="maxAttempts" inputMode="numeric" value={values.maxAttempts} onChange={set('maxAttempts')} />
+            </Field>
+            <Field label="Default priority" htmlFor="priority" error={errors.priority} hint="Blank = 0">
+              <input id="priority" inputMode="numeric" value={values.priority} onChange={set('priority')} />
+            </Field>
+          </div>
+        </fieldset>
+
+        {editing && (
+          <fieldset className="form-section">
+            <legend>Status</legend>
+            <Field
+              label="Status"
+              htmlFor="status"
+              error={errors.status}
+              hint="Paused queues accept jobs but run none. Archived queues reject new jobs."
+            >
+              <select id="status" value={values.status} onChange={set('status')}>
+                <option value="ACTIVE">Active</option>
+                <option value="PAUSED">Paused</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </Field>
+          </fieldset>
         )}
       </form>
     </Modal>
