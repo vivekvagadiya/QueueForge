@@ -467,11 +467,153 @@ Prometheus format via prom-client. Every process labels its metrics with `role` 
 - The cluster snapshot queries have not been run through `EXPLAIN`; that is Sprint 7B.
 
 ### Sprint 7B — Testing, Load Testing & Query Tuning
-> **Skipped for now** (decided before 7C). Still open; see the next-session checklist.
+> **Skipped for now** (decided before 7C). Still open; see the next-session checklist. Split into five parts (7B-1 to 7B-5) so each can be done and verified separately.
 
 - [ ] Add unit, integration, end-to-end, race, and fault-injection tests (including Sprint 6B/6C coverage when requested).
 - [ ] Load-test throughput, latency, recovery time, and database connection usage.
 - [ ] Inspect critical queries with `EXPLAIN (ANALYZE, BUFFERS)` and tune indexes from measured plans.
+
+#### Current coverage (baseline)
+- **Backend** (`backend/api/test/`, about 123 cases): `auth`, `queues`, `jobs`, `outbox`, `worker`, `recovery` (crash windows), `controls` (scheduling, pause, cancel, concurrency, retention), `migrations`.
+- **Frontend** (`frontend/src/**/*.test.*`): API client, queue form rules, auth pages, Queues page.
+- **Not covered:**
+  - the workers endpoint, jobs search, notify triggers and sockets (6B/6C);
+  - correlation IDs, readiness and metrics (7A);
+  - the dashboard module (`GET /dashboard/summary`, `/dashboard/queue-stats`, `/dashboard/throughput`) and `GET /jobs`;
+  - the Jobs, Job detail and Workers pages, and the realtime hooks.
+
+#### 7B-1 — Backend integration gaps
+Write new test files that follow the existing `test/helpers.js` patterns. Run each one on its own with `node --import ./test/setup.js --test test/<file>.test.js`.
+- [ ] `test/workers.test.js`:
+  - pagination and the status filter;
+  - `meta.statusCounts` across all workers;
+  - live workers listed first;
+  - `heartbeatAgeMs` measured with the PostgreSQL clock;
+  - **tenant filtering:** `queueIds` never contains another user's queue, and `consumesAllQueues` is set for `*`.
+- [ ] `test/jobs.test.js` (extend):
+  - `search` matches names case-insensitively;
+  - `%` and `_` are matched literally;
+  - a UUID search matches the exact job ID;
+  - `GET /jobs` returns only the caller's jobs and supports its filters.
+- [ ] `test/dashboard.test.js`:
+  - summary, queue stats and throughput are scoped to the caller;
+  - invalid parameters return validation errors;
+  - empty accounts return zeros, not errors;
+  - throughput buckets have the right boundaries.
+- [ ] `test/realtime.test.js`:
+  - **Triggers:** these each notify:
+    - a job insert;
+    - a change to a job's `status` or `cancel_requested_at`;
+    - any queue change;
+    - a change to a worker's `status` or `active_jobs`.
+  - **No notification:** heartbeats, lease renewals, rolled-back transactions and retention deletes stay silent.
+  - **Listener:** `PgEventListener` reconnects after its connection is killed (`pg_terminate_backend`), then broadcasts `resync`.
+  - **Socket auth:** missing, invalid or expired tokens are rejected, and the socket is disconnected when its token expires.
+  - **Routing:** user A never receives user B's job or queue events, `userId` is stripped, and worker events reach everyone.
+  - **Coalescing:** a burst within 250 ms arrives as one `events` batch carrying the latest state per entity.
+- [ ] `test/observability.test.js`:
+  - **`X-Request-Id`:** a well-formed ID is echoed back; a malformed one is replaced with a UUID; the ID appears as `error.requestId`.
+  - **Correlation:** the ID flows from the API request to `outbox_events.correlation_id`, then to the stream entry's `correlationId` field, then to the worker's log context.
+  - **Readiness:** returns `ok`, `degraded`, `unavailable` and `shutting_down` with the right status codes, for the API and for one ops server.
+  - **`/metrics`:**
+    - `METRICS_TOKEN` is enforced;
+    - UUID path segments become `:id`;
+    - `queueforge_cluster_metrics_up` is `0` when the snapshot query fails.
+  - **Log redaction:** `password`, `token` and `authorization` never appear in log output.
+
+#### 7B-2 — Race and fault-injection tests
+Already covered in `recovery.test.js` and `controls.test.js`:
+- crash before claim, during execution, and before `XACK`;
+- recovery racing a finishing worker;
+- pause racing a claim;
+- concurrency under simultaneous claims.
+
+New scenarios:
+- [ ] **Duplicate entries at volume:** XADD every event 3 times. Each job's handler should run once per successful claim, with one attempt row per claim.
+- [ ] **Concurrent publishers:** run 3 publishers on 1,000 events. Every event reaches the stream at least once and is marked `PUBLISHED` once, with no stuck `PROCESSING` rows.
+- [ ] **Redis outage mid-run:** cut the client off during publish and worker reads. Once Redis is back, nothing is lost and outbox attempt counts don't climb while it is down.
+- [ ] **PostgreSQL error on the outcome write:** inject a failure on that write. The entry stays unacknowledged, and `XAUTOCLAIM` later completes it.
+- [ ] **Cancel racing a claim**, with both orders forced. The result is either `CANCELLED` with no attempt, or `ACTIVE` with `cancel_requested_at` set. Never both.
+- [ ] **Chaos run on the Compose stack (scripted, not in CI):**
+  - Run `docker compose kill worker` mid-batch, then restart Redis.
+  - Every job must end in a terminal state, and the invariant checker below must pass.
+- [ ] **Invariant checker** (`scripts/check-invariants.js`, read-only SQL), run after every fault and load scenario:
+  1. Every `ACTIVE` job has exactly one `RUNNING` attempt. No job has more than one.
+  2. `attempts_made` equals the job's number of attempt rows.
+  3. No queue has more `ACTIVE` jobs than its `concurrency`. Sample this during the run, not only at the end.
+  4. Every `WAITING` job has an outbox event created at or after its last transition to `WAITING`.
+  5. Terminal jobs have `locked_by` cleared and a `completed_at`.
+  6. No `PROCESSING` outbox row is older than `OUTBOX_CLAIM_TIMEOUT_MS` once the publishers have settled.
+
+#### 7B-3 — Frontend and end-to-end tests
+- [ ] **Jobs page:** filters stored in the URL, search, pagination, and the cancel flow (an `ACTIVE` job shows "Cancelling…").
+- [ ] **Submit-job form:**
+  - JSON payload validation;
+  - a delay in seconds is sent as `delayMs`, and a local date and time as an ISO `scheduledAt`;
+  - blank fields fall back to the queue defaults;
+  - an `IDEMPOTENCY_KEY_CONFLICT` error shows on the key field.
+- [ ] **Job detail:** attempts timeline, result and error rendering, and error stacks never shown.
+- [ ] **Workers page:** status tab counts, the capacity bar, and heartbeat age advancing between reloads.
+- [ ] **Dashboard summary page:** empty, error and loaded states.
+- [ ] **Realtime:**
+  - `useLiveRefresh` debounces a burst into one reload, ignores non-matching events, and reloads on `resync` or reconnect;
+  - the top-bar status shows each connection state.
+- [ ] **Optional end-to-end** (Playwright against `docker compose --profile full`):
+  1. Register, then create a queue.
+  2. Submit `system.echo` and watch it reach `COMPLETED` live without a refresh.
+  3. Submit `system.sleep`, cancel it, and see "Cancelling…" turn into `CANCELLED`.
+  4. Pause the queue and submit a job: it stays `WAITING`. Resume, and it runs.
+
+#### 7B-4 — Load tests
+**Tooling:**
+- Use k6 or a Node script built from `scripts/bulk-job.js`.
+- First move that script's credentials, queue and counts into environment variables or arguments.
+- Run against the Compose stack, and record the hardware, versions and every non-default setting.
+
+| # | Scenario | Measure |
+|---|---|---|
+| L1 | Submission: `POST /queues/:id/jobs` at stepped rates (50 → 100 → 200 → 500 req/s) | p50/p95/p99 latency, error rate, rate at which p99 > 500 ms, Sequelize pool waits |
+| L2 | End-to-end: 10k `system.echo` jobs with 2, 4 and 8 workers | Completed jobs/s, submit→complete latency (`completed_at - created_at`), `queueforge_outbox_publish_lag_seconds`, worker utilization |
+| L3 | One hot queue with `concurrency` = 2, 10 and 50 | Cost of serializing claims, idle gap from `WORKER_CAPACITY_RETRY_MAX_MS`, lock waits on the queue row |
+| L4 | Recovery time: kill a worker holding N active jobs | Time until every job runs again. Expect about lease duration + `RECOVERY_INTERVAL_MS` |
+| L5 | Backlog drain: 100k `WAITING` jobs, workers start cold. Then a 60 s Redis outage during the drain | Drain rate, outbox backlog peak, time to catch up after Redis returns, invariant checker passes |
+| L6 | Scheduled burst: 10k jobs with the same `scheduledAt` | How late the release starts and ends, size of the recovery transaction |
+| L7 | Read paths at about 1M rows in `jobs`: `/metrics`, `/dashboard/*`, `GET /queues/:id/jobs?search=` | p95 latency, effect of `METRICS_CACHE_MS` |
+
+- **Connection usage:**
+  - Sample `pg_stat_activity` (count by `application_name` and `state`) throughout each run.
+  - Check the budget: the sum of every process's pool max, plus the API's `LISTEN` connection, must stay below `max_connections` at the planned replica counts.
+- **Recording:** write each run to `docs/load-test-results.md` with:
+  - environment and configuration;
+  - results;
+  - a note on the bottleneck seen: CPU, PostgreSQL locks, Redis, or the pool.
+
+#### 7B-5 — Query tuning
+**Method:**
+1. Seed realistic data (about 1M jobs, about 90% terminal, about 3M attempts) and enable `pg_stat_statements`.
+2. Run `EXPLAIN (ANALYZE, BUFFERS)` on each query below.
+3. Record the plan before and after any change.
+4. Add indexes **only through migrations**.
+5. During L2 and L7, cross-check the top queries by total time in `pg_stat_statements`.
+
+| Hot query | Watch for |
+|---|---|
+| Claim: queue-row `FOR NO KEY UPDATE`, count of `ACTIVE` jobs, job update with attempt insert | Count must use an index on `(queue_id, status)`; lock hold time |
+| Outbox claim (`FOR UPDATE SKIP LOCKED`, due `PENDING` or abandoned `PROCESSING` rows) | Index on status and due time; no seq scan once many rows are `PUBLISHED` |
+| Recovery: expired leases, due `RETRYING`, due `SCHEDULED` | Partial indexes on status and time |
+| Worker cancel poll | Uses the Sprint 5 partial index |
+| Retention deletes (jobs, outbox) | Batch delete cost, FK cascade into `job_attempts` (`job_id` index) |
+| Jobs list: status filter, `ILIKE` search, `COUNT` for pagination | Seq scan on search. Consider `pg_trgm` only if measured slow; pagination count cost |
+| Cluster metrics snapshot (4 aggregates) | Aggregates over non-terminal jobs only |
+| Dashboard summary, queue stats, throughput | Throughput's time-bucket scan on `completed_at`; per-user scoping join |
+| Workers list | Trivial at expected sizes; confirm only |
+
+#### Acceptance criteria (7B)
+- [ ] New backend and frontend test files pass locally (one file at a time) and in CI.
+- [ ] The invariant checker passes after every fault scenario and load run.
+- [ ] L1–L7 results are recorded in `docs/load-test-results.md`, including environment and bottleneck notes.
+- [ ] Every hot query has a recorded plan. Hot paths at 1M rows don't seq-scan `jobs`, and every new index has a migration and before/after numbers.
+- [ ] Known limits (Sprint 5) are updated with measured values.
 
 ### Sprint 7C — Docker Compose, CI & Production Runbooks
 - [x] Add Docker Compose services for API, publisher, recovery (scheduler), workers, frontend, PostgreSQL, and Redis.
@@ -546,17 +688,16 @@ Prometheus format via prom-client. Every process labels its metrics with `role` 
 ## Recommended next-session checklist
 
 1. [x] Sprint 7A: structured logs with correlation IDs, Prometheus metrics, and health/readiness for every process.
-2. [ ] Sprint 7B: tests, including the deferred Sprint 6B/6C/7A coverage:
-   - 6B/6C: workers endpoint, jobs search, notify triggers, socket auth and routing.
-   - 7A: correlation propagation from API to outbox to stream to worker, readiness status codes, metrics output.
-3. [ ] Sprint 7B: load tests, and `EXPLAIN (ANALYZE, BUFFERS)` on the hot queries, including the 7A cluster metrics snapshot.
-4. [x] Sprint 7C: Docker Compose for every process, using the 7A readiness endpoints as healthchecks; CI; runbooks (`docs/operations.md`).
-5. [ ] Demonstrate 7C:
+2. [ ] Sprint 7B-1 / 7B-3: tests for the deferred Sprint 6B/6C/7A features and the dashboard module, backend and frontend.
+3. [ ] Sprint 7B-2: fault-injection scenarios and `scripts/check-invariants.js`.
+4. [ ] Sprint 7B-4 / 7B-5: load tests L1–L7, and `EXPLAIN (ANALYZE, BUFFERS)` on the hot queries, including the 7A cluster metrics snapshot.
+5. [x] Sprint 7C: Docker Compose for every process, using the 7A readiness endpoints as healthchecks; CI; runbooks (`docs/operations.md`).
+6. [ ] Demonstrate 7C:
    - Bring up `docker compose --profile full up -d --build` from a clean checkout.
    - Watch the first CI run.
    - Rehearse a backup and restore.
-6. [ ] Optional: ESLint for the backend; CI currently runs a syntax check only.
-7. [ ] Optional: per-queue job counts by status on the Queues page.
+7. [ ] Optional: ESLint for the backend; CI currently runs a syntax check only.
+8. [ ] Optional: per-queue job counts by status on the Queues page.
 
 ## Definition of done for each sprint
 
