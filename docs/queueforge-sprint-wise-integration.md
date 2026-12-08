@@ -484,23 +484,23 @@ Prometheus format via prom-client. Every process labels its metrics with `role` 
 
 #### 7B-1 — Backend integration gaps
 Write new test files that follow the existing `test/helpers.js` patterns. Run each one on its own with `node --import ./test/setup.js --test test/<file>.test.js`.
-- [ ] `test/workers.test.js`:
+- [x] `test/workers.test.js`:
   - pagination and the status filter;
   - `meta.statusCounts` across all workers;
   - live workers listed first;
   - `heartbeatAgeMs` measured with the PostgreSQL clock;
   - **tenant filtering:** `queueIds` never contains another user's queue, and `consumesAllQueues` is set for `*`.
-- [ ] `test/jobs.test.js` (extend):
+- [x] `test/jobs.test.js` (extend):
   - `search` matches names case-insensitively;
   - `%` and `_` are matched literally;
   - a UUID search matches the exact job ID;
   - `GET /jobs` returns only the caller's jobs and supports its filters.
-- [ ] `test/dashboard.test.js`:
+- [x] `test/dashboard.test.js`:
   - summary, queue stats and throughput are scoped to the caller;
   - invalid parameters return validation errors;
   - empty accounts return zeros, not errors;
   - throughput buckets have the right boundaries.
-- [ ] `test/realtime.test.js`:
+- [x] `test/realtime.test.js`:
   - **Triggers:** these each notify:
     - a job insert;
     - a change to a job's `status` or `cancel_requested_at`;
@@ -511,7 +511,7 @@ Write new test files that follow the existing `test/helpers.js` patterns. Run ea
   - **Socket auth:** missing, invalid or expired tokens are rejected, and the socket is disconnected when its token expires.
   - **Routing:** user A never receives user B's job or queue events, `userId` is stripped, and worker events reach everyone.
   - **Coalescing:** a burst within 250 ms arrives as one `events` batch carrying the latest state per entity.
-- [ ] `test/observability.test.js`:
+- [x] `test/observability.test.js`:
   - **`X-Request-Id`:** a well-formed ID is echoed back; a malformed one is replaced with a UUID; the ID appears as `error.requestId`.
   - **Correlation:** the ID flows from the API request to `outbox_events.correlation_id`, then to the stream entry's `correlationId` field, then to the worker's log context.
   - **Readiness:** returns `ok`, `degraded`, `unavailable` and `shutting_down` with the right status codes, for the API and for one ops server.

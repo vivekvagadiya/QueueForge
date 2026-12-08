@@ -226,4 +226,122 @@ describe('job retrieval', () => {
     const theirs = await request(app).get(`/api/v1/jobs/${id}`).set('Authorization', other.auth);
     assert.equal(theirs.status, 404);
   });
+
+  test('search matches job names case-insensitively and treats % and _ literally', async () => {
+    await submit({ name: 'Send-EMAIL-Digest' });
+    await submit({ name: 'send-sms' });
+    await submit({ name: '100%_done' });
+    await submit({ name: '100abcxdone' });
+    await submit({ name: '100%xdone' });
+
+    const ci = await request(app)
+      .get(`/api/v1/queues/${queue.id}/jobs?search=email`)
+      .set('Authorization', owner.auth);
+    assert.equal(ci.status, 200);
+    assert.deepEqual(
+      ci.body.data.map((j) => j.name),
+      ['Send-EMAIL-Digest']
+    );
+
+    const percent = await request(app)
+      .get(`/api/v1/queues/${queue.id}/jobs?search=${encodeURIComponent('100%')}`)
+      .set('Authorization', owner.auth);
+    assert.equal(percent.status, 200);
+    assert.deepEqual(
+      percent.body.data.map((j) => j.name).sort(),
+      ['100%_done', '100%xdone']
+    );
+
+    const underscore = await request(app)
+      .get(`/api/v1/queues/${queue.id}/jobs?search=${encodeURIComponent('%_done')}`)
+      .set('Authorization', owner.auth);
+    assert.equal(underscore.status, 200);
+    assert.deepEqual(
+      underscore.body.data.map((j) => j.name),
+      ['100%_done']
+    );
+  });
+
+  test('UUID search matches the exact job ID', async () => {
+    const target = await submit({ name: 'alpha' });
+    await submit({ name: 'beta' });
+    const targetId = target.body.data.id;
+
+    const res = await request(app)
+      .get(`/api/v1/queues/${queue.id}/jobs?search=${targetId}`)
+      .set('Authorization', owner.auth);
+    assert.equal(res.status, 200);
+    assert.deepEqual(
+      res.body.data.map((j) => j.id),
+      [targetId]
+    );
+  });
+});
+
+describe('GET /api/v1/jobs (cross-queue listing)', () => {
+  test('returns empty data when the caller has no queues', async () => {
+    await submit({ name: 'owners-job' });
+
+    const res = await request(app).get('/api/v1/jobs').set('Authorization', other.auth);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data, []);
+    assert.deepEqual(res.body.meta, { page: 1, limit: 20, total: 0, totalPages: 0 });
+  });
+
+  test('returns only the caller’s jobs with queueName and supports queueId, status, search, and pagination', async () => {
+    const queue2 = await createQueue(owner.auth, { name: 'billing' });
+    const otherQueue = await createQueue(other.auth, { name: 'other-queue' });
+
+    const j1 = await submit({ name: 'invoice-100%' });
+    const j2 = await submit({ name: 'invoice-later', delayMs: 60_000 }, { queueId: queue2.id });
+    const j3 = await submit({ name: 'receipt-now' }, { queueId: queue2.id });
+    await submit({ name: 'invoice-foreign' }, { auth: other.auth, queueId: otherQueue.id });
+
+    const all = await request(app).get('/api/v1/jobs?limit=2').set('Authorization', owner.auth);
+    assert.equal(all.status, 200);
+    assert.deepEqual(all.body.meta, { page: 1, limit: 2, total: 3, totalPages: 2 });
+    assert.equal(all.body.data.length, 2);
+    assert.ok(all.body.data.every((j) => j.queueName === 'emails' || j.queueName === 'billing'));
+
+    const page2 = await request(app).get('/api/v1/jobs?page=2&limit=2').set('Authorization', owner.auth);
+    assert.equal(page2.status, 200);
+    assert.deepEqual(
+      page2.body.data.map((j) => j.id),
+      [j1.body.data.id]
+    );
+    assert.equal(page2.body.data[0].queueName, 'emails');
+
+    const byQueue = await request(app)
+      .get(`/api/v1/jobs?queueId=${queue2.id}`)
+      .set('Authorization', owner.auth);
+    assert.equal(byQueue.status, 200);
+    assert.deepEqual(
+      byQueue.body.data.map((j) => j.id).sort(),
+      [j2.body.data.id, j3.body.data.id].sort()
+    );
+    assert.ok(byQueue.body.data.every((j) => j.queueName === 'billing'));
+
+    const byStatusAndSearch = await request(app)
+      .get('/api/v1/jobs?status=SCHEDULED&search=INVOICE')
+      .set('Authorization', owner.auth);
+    assert.equal(byStatusAndSearch.status, 200);
+    assert.deepEqual(
+      byStatusAndSearch.body.data.map((j) => j.id),
+      [j2.body.data.id]
+    );
+
+    const byUuid = await request(app)
+      .get(`/api/v1/jobs?search=${j1.body.data.id}`)
+      .set('Authorization', owner.auth);
+    assert.equal(byUuid.status, 200);
+    assert.deepEqual(
+      byUuid.body.data.map((j) => j.id),
+      [j1.body.data.id]
+    );
+
+    const foreignQueue = await request(app)
+      .get(`/api/v1/jobs?queueId=${otherQueue.id}`)
+      .set('Authorization', owner.auth);
+    assert.equal(foreignQueue.status, 404);
+  });
 });
