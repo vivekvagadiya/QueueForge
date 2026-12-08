@@ -546,16 +546,16 @@ New scenarios:
   6. No `PROCESSING` outbox row is older than `OUTBOX_CLAIM_TIMEOUT_MS` once the publishers have settled.
 
 #### 7B-3 — Frontend and end-to-end tests
-- [ ] **Jobs page:** filters stored in the URL, search, pagination, and the cancel flow (an `ACTIVE` job shows "Cancelling…").
-- [ ] **Submit-job form:**
+- [x] **Jobs page:** filters stored in the URL, search, pagination, and the cancel flow (an `ACTIVE` job shows "Cancelling…").
+- [x] **Submit-job form:**
   - JSON payload validation;
   - a delay in seconds is sent as `delayMs`, and a local date and time as an ISO `scheduledAt`;
   - blank fields fall back to the queue defaults;
   - an `IDEMPOTENCY_KEY_CONFLICT` error shows on the key field.
-- [ ] **Job detail:** attempts timeline, result and error rendering, and error stacks never shown.
-- [ ] **Workers page:** status tab counts, the capacity bar, and heartbeat age advancing between reloads.
-- [ ] **Dashboard summary page:** empty, error and loaded states.
-- [ ] **Realtime:**
+- [x] **Job detail:** attempts timeline, result and error rendering, and error stacks never shown.
+- [x] **Workers page:** status tab counts, the capacity bar, and heartbeat age advancing between reloads.
+- [x] **Dashboard summary page:** empty, error and loaded states.
+- [x] **Realtime:**
   - `useLiveRefresh` debounces a burst into one reload, ignores non-matching events, and reloads on `resync` or reconnect;
   - the top-bar status shows each connection state.
 - [ ] **Optional end-to-end** (Playwright against `docker compose --profile full`):
