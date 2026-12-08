@@ -3,10 +3,11 @@
 //   Optional CLI args: node bulk-single-type.js <sleep|echo|fail> [count] [sleepMs]
 
 const BASE_URL = "http://localhost:8080/api/v1";
-const EMAIL = "vivek1@yopmail.com";
+const EMAIL = "vivek2@yopmail.com";
 const PASSWORD = "Test@123";
 // const QUEUE_ID_OR_NAME = "3f908a79-2708-42c8-bb47-b6a76c5fdb5e";
-const QUEUE_ID_OR_NAME = "ea5d6712-ebe3-4900-a7f3-c3c81498545e";
+// const QUEUE_ID_OR_NAME = "ea5d6712-ebe3-4900-a7f3-c3c81498545e";
+const QUEUE_ID_OR_NAME = "89cac1f8-db02-4f5a-b083-bc67c1f4ef2f";
 
 // ---- Easy config: change JOB_TYPE & JOB_OPTIONS as needed ----
 const JOB_TYPE = process.argv[2] ?? "sleep"; // 'sleep' | 'echo' | 'fail'
